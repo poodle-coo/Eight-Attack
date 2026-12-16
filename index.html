@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EIGHT ATTACK - レトロゲーム電卓</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --calc-body: #232528;
+            --calc-bezel: #141517;
+            --calc-gold: #c5a059;
+            --lcd-bg: #8c9c82;
+            --lcd-bg-dark: #7e8e74;
+            --lcd-ink: #1a2118;
+            --lcd-ghost: rgba(26, 33, 24, 0.11);
+            --btn-num: #36393f;
+            --btn-num-shadow: #1b1d20;
+            --btn-action: #d96b27;
+            --btn-action-shadow: #8c3f10;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #111214;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+        }
+
+        /* 電卓本体フレーム */
+        .calculator {
+            width: 100%;
+            max-width: 430px;
+            height: 100%;
+            max-height: 860px;
+            background: linear-gradient(145deg, #2b2e33, #1e2024);
+            border-radius: 24px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.8),
+                inset 0 2px 3px rgba(255, 255, 255, 0.15),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.6);
+            border: 2px solid #3a3d42;
+            position: relative;
+        }
+
+        @media (max-width: 450px) {
+            .calculator {
+                border-radius: 0;
+                border: none;
+                max-height: 100%;
+                padding: 12px 14px 18px 14px;
+            }
+        }
+
+        /* ヘッダー（ブランドロゴ＆ソーラーパネル風装飾） */
+        .calc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 6px 10px 6px;
+            border-bottom: 1px solid rgba(197, 160, 89, 0.3);
+        }
+
+        .brand-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-name {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            color: #e0e0e0;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .model-name {
+            font-size: 0.7rem;
+            color: var(--calc-gold);
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        .solar-panel {
+            width: 84px;
+            height: 24px;
+            background: #2b1d19;
+            border: 1.5px solid #555;
+            border-radius: 4px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            padding: 2px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.9);
+        }
+
+        .solar-cell {
+            background: linear-gradient(180deg, #3d2822 0%, #241612 100%);
+        }
+
+        /* 液晶ディスプレイベゼル */
+        .lcd-bezel {
+            background: var(--calc-bezel);
+            border-radius: 14px;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid var(--calc-gold);
+            box-shadow: 
+                inset 0 4px 10px rgba(0,0,0,0.9),
+                0 2px 4px rgba(255,255,255,0.05);
+            position: relative;
+        }
+
+        .lcd-label-bar {
+            display: flex;
+            justify-content: space-between;
+            color: var(--calc-gold);
+            font-size: 0.65rem;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+            padding: 0 4px;
+        }
+
+        /* 液晶画面本体 */
+        .lcd-screen {
+            background: radial-gradient(circle at center, var(--lcd-bg) 40%, var(--lcd-bg-dark) 100%);
+            border-radius: 6px;
+            padding: 10px 10px 12px 10px;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45);
+            border: 2px solid #4a5443;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 液晶のステータス行 */
+        .lcd-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--lcd-ink);
+            border-bottom: 1.5px solid rgba(26, 33, 24, 0.25);
+            padding-bottom: 5px;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .lcd-status span.val {
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        /* メインゲームフィールド（8桁の7セグメント＋小数点＋砲台） */
+        .lcd-field-wrapper {
+            position: relative;
+            padding: 10px 0 6px 0;
+        }
+
+        .digits-row {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        /* 各桁のコンテナ */
+        .digit-cell {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 0.56;
+            max-width: 38px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .digit-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* 7セグメントのスタイル */
+        .seg {
+            fill: var(--lcd-ghost);
+            transition: fill 0.04s linear;
+        }
+        .seg.on {
+            fill: var(--lcd-ink);
+        }
+
+        /* 小数点（ドット） */
+        .dot-seg {
+            fill: var(--lcd-ghost);
+            transition: fill 0.08s ease;
+        }
+        .dot-seg.on {
+            fill: var(--lcd-ink);
+        }
+
+        /* 砲台インジケーター（一番右に固定配置される自機イメージ） */
+        .cannon-bar {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            margin-top: 8px;
+            height: 14px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .cannon-unit {
+            width: 18px;
+            height: 10px;
+            background: var(--lcd-ink);
+            clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+            opacity: 0;
+        }
+        .cannon-unit.active {
+            opacity: 1;
+        }
+
+        /* 画面内メッセージオーバーレイ（スタート・ステージクリア・ゲームオーバー） */
+        .lcd-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(140, 156, 130, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            color: var(--lcd-ink);
+            z-index: 10;
+            padding: 10px;
+        }
+
+        .lcd-overlay.hidden {
+            display: none;
+        }
+
+        .overlay-title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.35rem;
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+        }
+
+        .overlay-sub {
+            font-size: 0.8rem;
+            line-height: 1.4;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .blink {
+            animation: blinker 1s steps(2, start) infinite;
+        }
+
+        @keyframes blinker {
+            to { visibility: hidden; }
+        }
+
+        /* サブコントロールバー（サウンド切替・ルール説明・リスタート） */
+        .sub-controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .mini-btn {
+            flex: 1;
+            background: #2e3136;
+            color: #d0d3d8;
+            border: 1px solid #484c54;
+            border-radius: 8px;
+            padding: 8px 4px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #15171a;
+            transition: transform 0.05s, box-shadow 0.05s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .mini-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #15171a;
+        }
+
+        .mini-btn.active-mode {
+            color: var(--calc-gold);
+            border-color: var(--calc-gold);
+        }
+
+        /* 電卓キーパッドエリア（メイン操作ボタン） */
+        .keypad-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .missile-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            height: 100%;
+            max-height: 230px;
+        }
+
+        /* 巨大な電卓風ミサイル発射キー */
+        .calc-key {
+            position: relative;
+            background: linear-gradient(180deg, #43474f 0%, #2f3238 100%);
+            border: 2px solid #555963;
+            border-radius: 16px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 
+                0 7px 0 #16181b,
+                0 10px 15px rgba(0, 0, 0, 0.5),
+                inset 0 2px 2px rgba(255, 255, 255, 0.2);
+            transition: transform 0.04s, box-shadow 0.04s, background 0.08s;
+            padding: 8px 4px;
+        }
+
+        .calc-key:active, .calc-key.pressed {
+            transform: translateY(5px);
+            box-shadow: 
+                0 2px 0 #16181b,
+                0 4px 6px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(180deg, #35383f 0%, #25272c 100%);
+        }
+
+        /* キー内のミニ7セグメントアイコン */
+        .key-seg-icon {
+            width: 34px;
+            height: 54px;
+            margin-bottom: 8px;
+        }
+
+        .key-seg-icon path {
+            fill: rgba(255, 255, 255, 0.15);
+        }
+
+        .key-seg-icon path.highlight {
+            fill: #ff9d42;
+            filter: drop-shadow(0 0 4px rgba(255, 157, 66, 0.6));
+        }
+
+        .key-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #e2e4e8;
+        }
+
+        .key-sub {
+            font-size: 0.68rem;
+            color: var(--calc-gold);
+            margin-top: 2px;
+        }
+
+        /* スタート/リトライ専用ボタン（下部） */
+        .start-bar {
+            margin-top: 4px;
+        }
+
+        .btn-start {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: 2px solid #f08a4b;
+            background: linear-gradient(180deg, #e87630 0%, #c45616 100%);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 
+                0 6px 0 var(--btn-action-shadow),
+                0 8px 14px rgba(0, 0, 0, 0.45),
+                inset 0 2px 2px rgba(255, 255, 255, 0.35);
+            transition: transform 0.05s, box-shadow 0.05s;
+        }
+
+        .btn-start:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--btn-action-shadow);
+        }
+
+        /* ルール説明モーダル */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-backdrop.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            background: #232528;
+            border: 2px solid var(--calc-gold);
+            border-radius: 16px;
+            max-width: 380px;
+            width: 100%;
+            padding: 20px;
+            color: #eee;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+        }
+
+        .modal-card h2 {
+            margin: 0 0 12px 0;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--calc-gold);
+            font-size: 1.1rem;
+            border-bottom: 1px solid #444;
+            padding-bottom: 8px;
+        }
+
+        .modal-card p, .modal-card li {
+            font-size: 0.85rem;
+            line-height: 1.55;
+            color: #d4d6da;
+        }
+
+        .modal-card ul {
+            padding-left: 18px;
+            margin: 10px 0;
+        }
+
+        .modal-close {
+            width: 100%;
+            margin-top: 14px;
+            padding: 10px;
+            background: var(--calc-gold);
+            color: #141517;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <!-- ヘッダー -->
+    <div class="calc-header">
+        <div class="brand-box">
+            <div class="brand-name">CASIO-STYLE</div>
+            <div class="model-name">MG-885 EIGHT ATTACK</div>
+        </div>
+        <div class="solar-panel" aria-hidden="true">
+            <div class="solar-cell"></div>
+            <div class="solar-cell"></div>
+            <div class="solar-cell"></div>
+            <div class="solar-cell"></div>
+        </div>
+    </div>
+
+    <!-- 液晶パネルエリア -->
+    <div class="lcd-bezel">
+        <div class="lcd-label-bar">
+            <span>DIGITAL INVADER SYSTEM</span>
+            <span>8-DIGIT LCD</span>
+        </div>
+
+        <div class="lcd-screen">
+            <!-- スコア・ステージ・ハイスコア -->
+            <div class="lcd-status">
+                <div>STG <span id="ui-stage" class="val">01</span></div>
+                <div>HI <span id="ui-hiscore" class="val">00000</span></div>
+                <div>SC <span id="ui-score" class="val">00000</span></div>
+            </div>
+
+            <!-- 8桁メインフィールド -->
+            <div class="lcd-field-wrapper">
+                <div class="digits-row" id="digits-container">
+                    <!-- JSで8桁の7セグメントSVGを生成 -->
+                </div>
+                <!-- 右端の砲台インジケーター -->
+                <div class="cannon-bar" id="cannon-container">
+                    <!-- JSで砲台マークを生成 -->
+                </div>
+            </div>
+
+            <!-- 画面内メッセージオーバーレイ -->
+            <div class="lcd-overlay" id="lcd-overlay">
+                <div class="overlay-title" id="overlay-title">EIGHT ATTACK</div>
+                <div class="overlay-sub" id="overlay-sub">
+                    欠けた横棒にミサイルを撃ち込み<br>「8」にして撃破せよ！
+                </div>
+                <div class="overlay-sub blink" style="margin-bottom:0;">PRESS [GAME START]</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- サブ機能ボタン -->
+    <div class="sub-controls">
+        <button class="mini-btn active-mode" id="btn-sound" type="button">🔊 SOUND: ON</button>
+        <button class="mini-btn" id="btn-help" type="button">📖 ルール説明</button>
+        <button class="mini-btn" id="btn-reset-hi" type="button">🏆 HIリセット</button>
+    </div>
+
+    <!-- メイン操作キーパッド -->
+    <div class="keypad-area">
+        <div class="missile-buttons">
+            <!-- 上段ミサイル（［￣］） -->
+            <button class="calc-key" id="key-top" data-seg="top" type="button" aria-label="上段ミサイル">
+                <svg class="key-seg-icon" viewBox="0 0 40 64">
+                    <path class="highlight" d="M8,4 L32,4 L28,10 L12,10 Z"/>
+                    <path d="M8,29 L32,29 L29,35 L11,35 Z"/>
+                    <path d="M8,54 L32,54 L28,60 L12,60 Z"/>
+                    <path d="M5,7 L10,12 L10,27 L5,30 Z"/>
+                    <path d="M35,7 L35,30 L30,27 L30,12 Z"/>
+                    <path d="M5,34 L10,37 L10,52 L5,57 Z"/>
+                    <path d="M35,34 L35,57 L30,52 L30,37 Z"/>
+                </svg>
+                <span class="key-label">[ ￣ ]</span>
+                <span class="key-sub">TOP (7/8/9)</span>
+            </button>
+
+            <!-- 中段ミサイル（［－］） -->
+            <button class="calc-key" id="key-mid" data-seg="mid" type="button" aria-label="中段ミサイル">
+                <svg class="key-seg-icon" viewBox="0 0 40 64">
+                    <path d="M8,4 L32,4 L28,10 L12,10 Z"/>
+                    <path class="highlight" d="M8,29 L32,29 L29,35 L11,35 Z"/>
+                    <path d="M8,54 L32,54 L28,60 L12,60 Z"/>
+                    <path d="M5,7 L10,12 L10,27 L5,30 Z"/>
+                    <path d="M35,7 L35,30 L30,27 L30,12 Z"/>
+                    <path d="M5,34 L10,37 L10,52 L5,57 Z"/>
+                    <path d="M35,34 L35,57 L30,52 L30,37 Z"/>
+                </svg>
+                <span class="key-label">[ － ]</span>
+                <span class="key-sub">MID (4/5/6)</span>
+            </button>
+
+            <!-- 下段ミサイル（［＿］） -->
+            <button class="calc-key" id="key-bot" data-seg="bot" type="button" aria-label="下段ミサイル">
+                <svg class="key-seg-icon" viewBox="0 0 40 64">
+                    <path d="M8,4 L32,4 L28,10 L12,10 Z"/>
+                    <path d="M8,29 L32,29 L29,35 L11,35 Z"/>
+                    <path class="highlight" d="M8,54 L32,54 L28,60 L12,60 Z"/>
+                    <path d="M5,7 L10,12 L10,27 L5,30 Z"/>
+                    <path d="M35,7 L35,30 L30,27 L30,12 Z"/>
+                    <path d="M5,34 L10,37 L10,52 L5,57 Z"/>
+                    <path d="M35,34 L35,57 L30,52 L30,37 Z"/>
+                </svg>
+                <span class="key-label">[ ＿ ]</span>
+                <span class="key-sub">BOT (1/2/3)</span>
+            </button>
+        </div>
+
+        <div class="start-bar">
+            <button class="btn-start" id="btn-start" type="button">GAME START / AC</button>
+        </div>
+    </div>
+</div>
+
+<!-- ルール説明モーダル -->
+<div class="modal-backdrop hidden" id="help-modal">
+    <div class="modal-card">
+        <h2>HOW TO PLAY (遊び方)</h2>
+        <p>1980年代のカシオ名作ゲーム電卓「エイトアタック」を再現した反射神経シューティングです。</p>
+        <ul>
+            <li>左から「8」の横棒が1本欠けた敵（上抜け・中抜け・下抜け）が迫ってきます。</li>
+            <li>一番手前（右側）の敵の<strong>欠けている横棒</strong>に対応するボタン（<strong>[￣] [－] [＿]</strong>）をタップしてミサイルを発射！</li>
+            <li>完全な<strong>「8」</strong>になると敵を撃破できます。</li>
+            <li><strong>高得点のコツ：</strong>各桁の下には小数点（<strong>.</strong>）があります。小数点が残っている位置で「8」を完成させると小数点が消えて高得点！</li>
+            <li><strong>全8桁の小数点をすべて消すとステージクリア</strong>です。右端の防衛ラインを突破されるとゲームオーバー！</li>
+        </ul>
+        <button class="modal-close" id="btn-close-help" type="button">CLOSE</button>
+    </div>
+</div>
+
+<script>
+/**
+ * エイトアタック (Eight Attack) レトロゲーム電卓
+ * Web Audio API によるピコピコ電子音 ＋ 8桁7セグメントLCDシミュレーション
+ */
+(() => {
+    // ==========================================
+    // サウンドエンジン (Web Audio API)
+    // ==========================================
+    class RetroSound {
+        constructor() {
+            this.ctx = null;
+            this.enabled = true;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        playTone(freq, duration, type = 'square', volume = 0.12, slideTo = null) {
+            if (!this.enabled) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+            }
+
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        // 敵の移動歩調音
+        step(pitchIndex) {
+            const freqs = [220, 246, 261, 293];
+            this.playTone(freqs[pitchIndex % freqs.length], 0.045, 'square', 0.06);
+        }
+
+        // ミサイル発射音
+        shoot() {
+            this.playTone(880, 0.07, 'square', 0.1, 440);
+        }
+
+        // 「8」完成＆撃破音（通常）
+        hit() {
+            this.playTone(587.33, 0.06, 'square', 0.12);
+            setTimeout(() => this.playTone(880, 0.1, 'square', 0.12), 55);
+        }
+
+        // 小数点消去ボーナス撃破音
+        dotBonus() {
+            this.playTone(659.25, 0.05, 'square', 0.14);
+            setTimeout(() => this.playTone(987.77, 0.05, 'square', 0.14), 50);
+            setTimeout(() => this.playTone(1318.51, 0.12, 'square', 0.14), 100);
+        }
+
+        // ミスショット（違う段に撃った）音
+        miss() {
+            this.playTone(150, 0.12, 'sawtooth', 0.12, 95);
+        }
+
+        // ステージクリアファンファーレ
+        stageClear() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            notes.forEach((f, i) => {
+                setTimeout(() => this.playTone(f, 0.1, 'square', 0.13), i * 95);
+            });
+        }
+
+        // ゲームオーバー音
+        gameOver() {
+            const notes = [440, 415.30, 392, 369.99, 349.23, 220];
+            notes.forEach((f, i) => {
+                setTimeout(() => this.playTone(f, i === notes.length - 1 ? 0.35 : 0.11, 'sawtooth', 0.13), i * 110);
+            });
+        }
+    }
+
+    const sound = new RetroSound();
+
+    // ==========================================
+    // ゲーム定数・状態管理
+    // ==========================================
+    const NUM_DIGITS = 8;
+    const STORAGE_KEY = 'eight_attack_hiscore_v1';
+
+    // DOM要素
+    const digitsContainer = document.getElementById('digits-container');
+    const cannonContainer = document.getElementById('cannon-container');
+    const uiStage = document.getElementById('ui-stage');
+    const uiScore = document.getElementById('ui-score');
+    const uiHiscore = document.getElementById('ui-hiscore');
+    const lcdOverlay = document.getElementById('lcd-overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySub = document.getElementById('overlay-sub');
+
+    const btnStart = document.getElementById('btn-start');
+    const btnSound = document.getElementById('btn-sound');
+    const btnHelp = document.getElementById('btn-help');
+    const btnResetHi = document.getElementById('btn-reset-hi');
+    const helpModal = document.getElementById('help-modal');
+    const btnCloseHelp = document.getElementById('btn-close-help');
+
+    // 状態変数
+    let gameState = 'IDLE'; // IDLE, PLAYING, STAGE_CLEAR, GAME_OVER
+    let score = 0;
+    let hiScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    let stage = 1;
+
+    // フィールド配列（0〜7の8桁）
+    // enemy: null または { missing: 'top' | 'mid' | 'bot', exploding: boolean }
+    let enemies = new Array(NUM_DIGITS).fill(null);
+    // dots: 各桁に小数点が残っているか (true = 点灯中)
+    let dots = new Array(NUM_DIGITS).fill(true);
+
+    // 発射中ミサイルのビジュアル演出用 { pos: 0..7, seg: 'top'|'mid'|'bot' }
+    let activeMissile = null;
+    let missileTimer = null;
+
+    // ループ管理
+    let tickTimer = null;
+    let stepCount = 0;
+    let spawnCooldown = 0;
+
+    // ==========================================
+    // 8桁の7セグメントSVG生成
+    // ==========================================
+    const digitElements = [];
+
+    function buildLcdDisplay() {
+        digitsContainer.innerHTML = '';
+        cannonContainer.innerHTML = '';
+        digitElements.length = 0;
+
+        for (let i = 0; i < NUM_DIGITS; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'digit-cell';
+
+            // 7セグメント＋小数点のSVG
+            cell.innerHTML = `
+                <svg class="digit-svg" viewBox="0 0 46 72">
+                    <!-- 上横 (a: top) -->
+                    <path class="seg seg-top" d="M9,4 L33,4 L29,10 L13,10 Z"/>
+                    <!-- 中横 (g: mid) -->
+                    <path class="seg seg-mid" d="M9,32 L33,32 L30,38 L12,38 Z"/>
+                    <!-- 下横 (d: bot) -->
+                    <path class="seg seg-bot" d="M9,60 L33,60 L29,66 L13,66 Z"/>
+                    <!-- 左上縦 (f) -->
+                    <path class="seg seg-ul" d="M6,7 L11,12 L11,30 L6,33 Z"/>
+                    <!-- 右上縦 (b) -->
+                    <path class="seg seg-ur" d="M36,7 L36,33 L31,30 L31,12 Z"/>
+                    <!-- 左下縦 (e) -->
+                    <path class="seg seg-ll" d="M6,37 L11,40 L11,58 L6,63 Z"/>
+                    <!-- 右下縦 (c) -->
+                    <path class="seg seg-lr" d="M36,37 L36,63 L31,58 L31,40 Z"/>
+                    <!-- 小数点 (dp) -->
+                    <circle class="dot-seg" cx="42" cy="64" r="3.4"/>
+                </svg>
+            `;
+            digitsContainer.appendChild(cell);
+
+            digitElements.push({
+                top: cell.querySelector('.seg-top'),
+                mid: cell.querySelector('.seg-mid'),
+                bot: cell.querySelector('.seg-bot'),
+                ul: cell.querySelector('.seg-ul'),
+                ur: cell.querySelector('.seg-ur'),
+                ll: cell.querySelector('.seg-ll'),
+                lr: cell.querySelector('.seg-lr'),
+                dot: cell.querySelector('.dot-seg')
+            });
+
+            // 下部の防衛ライン／砲台マーク（一番右端に砲台アイコン表示）
+            const cannonUnit = document.createElement('div');
+            cannonUnit.className = 'cannon-unit' + (i === NUM_DIGITS - 1 ? ' active' : '');
+            cannonContainer.appendChild(cannonUnit);
+        }
+    }
+
+    // ==========================================
+    // 画面描画更新
+    // ==========================================
+    function updateHud() {
+        uiStage.textContent = String(stage).padStart(2, '0');
+        uiScore.textContent = String(score).padStart(5, '0');
+        if (score > hiScore) {
+            hiScore = score;
+            localStorage.setItem(STORAGE_KEY, String(hiScore));
+        }
+        uiHiscore.textContent = String(hiScore).padStart(5, '0');
+    }
+
+    function renderLcd() {
+        for (let i = 0; i < NUM_DIGITS; i++) {
+            const el = digitElements[i];
+            const enemy = enemies[i];
+
+            // 小数点の表示
+            if (dots[i]) {
+                el.dot.classList.add('on');
+            } else {
+                el.dot.classList.remove('on');
+            }
+
+            // 敵の表示
+            if (enemy) {
+                // 縦棒4本は常に点灯
+                el.ul.classList.add('on');
+                el.ur.classList.add('on');
+                el.ll.classList.add('on');
+                el.lr.classList.add('on');
+
+                // 横棒3本は欠けている箇所だけ消灯（爆発中なら全点灯＝完全な「8」）
+                if (enemy.exploding) {
+                    el.top.classList.add('on');
+                    el.mid.classList.add('on');
+                    el.bot.classList.add('on');
+                } else {
+                    el.top.classList.toggle('on', enemy.missing !== 'top');
+                    el.mid.classList.toggle('on', enemy.missing !== 'mid');
+                    el.bot.classList.toggle('on', enemy.missing !== 'bot');
+                }
+            } else {
+                // 敵がいない桁はすべて消灯
+                el.top.classList.remove('on');
+                el.mid.classList.remove('on');
+                el.bot.classList.remove('on');
+                el.ul.classList.remove('on');
+                el.ur.classList.remove('on');
+                el.ll.classList.remove('on');
+                el.lr.classList.remove('on');
+
+                // 飛翔中のミサイルがあれば該当の横棒だけ一瞬光らせる
+                if (activeMissile && activeMissile.pos === i) {
+                    el[activeMissile.seg].classList.add('on');
+                }
+            }
+        }
+    }
+
+    // ==========================================
+    // ゲーム進行ロジック
+    // ==========================================
+    function getStageSpeedMs() {
+        // ステージが上がるごとに速くなる（初期780ms → 最速260ms）
+        return Math.max(260, 780 - (stage - 1) * 65);
+    }
+
+    function startNewGame() {
+        sound.init();
+        clearInterval(tickTimer);
+        score = 0;
+        stage = 1;
+        initStage();
+    }
+
+    function initStage() {
+        clearInterval(tickTimer);
+        enemies = new Array(NUM_DIGITS).fill(null);
+        dots = new Array(NUM_DIGITS).fill(true);
+        activeMissile = null;
+        stepCount = 0;
+        spawnCooldown = 0;
+
+        // 最初の1体を左端に出現させる
+        spawnEnemyAt(0);
+
+        gameState = 'PLAYING';
+        lcdOverlay.classList.add('hidden');
+        updateHud();
+        renderLcd();
+
+        tickTimer = setInterval(gameTick, getStageSpeedMs());
+    }
+
+    function spawnEnemyAt(index) {
+        const types = ['top', 'mid', 'bot'];
+        const missing = types[Math.floor(Math.random() * types.length)];
+        enemies[index] = { missing, exploding: false };
+    }
+
+    function gameTick() {
+        if (gameState !== 'PLAYING') return;
+
+        // 爆発完了した敵を消去
+        for (let i = 0; i < NUM_DIGITS; i++) {
+            if (enemies[i] && enemies[i].exploding) {
+                enemies[i] = null;
+            }
+        }
+
+        // 右端（インデックス7）にすでに生きている敵がいる状態で次のステップが来たら突破＝ゲームオーバー
+        if (enemies[NUM_DIGITS - 1] && !enemies[NUM_DIGITS - 1].exploding) {
+            triggerGameOver();
+            return;
+        }
+
+        // 右から左へ走査して1マスずつ右へ移動
+        for (let i = NUM_DIGITS - 1; i >= 1; i--) {
+            enemies[i] = enemies[i - 1];
+        }
+        enemies[0] = null;
+
+        // 新しい敵の出現判定（間隔を空けつつステージが上がると密度アップ）
+        if (spawnCooldown > 0) {
+            spawnCooldown--;
+        } else {
+            // 左端が空いていれば出現
+            if (!enemies[0]) {
+                spawnEnemyAt(0);
+                // 次の出現までの空きマス数（ステージ1〜2は1〜2マス空け、高ステージは連続もあり）
+                const minGap = stage >= 4 ? 0 : 1;
+                const maxGap = stage >= 3 ? 1 : 2;
+                spawnCooldown = Math.floor(Math.random() * (maxGap - minGap + 1)) + minGap;
+            }
+        }
+
+        sound.step(stepCount++);
+        renderLcd();
+    }
+
+    // ==========================================
+    // ミサイル発射＆命中判定
+    // ==========================================
+    function fireMissile(segType) {
+        if (gameState !== 'PLAYING') return;
+
+        sound.shoot();
+
+        // 一番右側（手前）にいる「爆発中でない敵」を探す
+        let targetIndex = -1;
+        for (let i = NUM_DIGITS - 1; i >= 0; i--) {
+            if (enemies[i] && !enemies[i].exploding) {
+                targetIndex = i;
+                break;
+            }
+        }
+
+        // ターゲットが画面内にいない場合
+        if (targetIndex === -1) {
+            animateMissileFlight(0, segType);
+            return;
+        }
+
+        const target = enemies[targetIndex];
+
+        // 欠けているセグメントと一致したか判定！
+        if (target.missing === segType) {
+            // 「8」完成！
+            target.exploding = true;
+
+            // その桁に小数点（.）が残っていれば消去して高得点！
+            if (dots[targetIndex]) {
+                dots[targetIndex] = false;
+                score += 100 * stage;
+                sound.dotBonus();
+            } else {
+                score += 20 * stage;
+                sound.hit();
+            }
+
+            updateHud();
+            renderLcd();
+
+            // 撃破エフェクト後すぐに消す
+            setTimeout(() => {
+                if (enemies[targetIndex] && enemies[targetIndex].exploding) {
+                    enemies[targetIndex] = null;
+                    renderLcd();
+                }
+            }, 130);
+
+            // すべての小数点が消えたかチェック（ステージクリア判定）
+            if (dots.every(d => d === false)) {
+                triggerStageClear();
+            }
+        } else {
+            // ミスショット（異なる横棒を撃ってしまった）
+            sound.miss();
+            // ペナルティとして敵の進行タイマーを少し早める（緊張感演出）
+            animateMissileFlight(Math.min(NUM_DIGITS - 1, targetIndex + 1), segType);
+        }
+    }
+
+    function animateMissileFlight(pos, seg) {
+        clearTimeout(missileTimer);
+        activeMissile = { pos, seg };
+        renderLcd();
+        missileTimer = setTimeout(() => {
+            activeMissile = null;
+            renderLcd();
+        }, 90);
+    }
+
+    function triggerStageClear() {
+        gameState = 'STAGE_CLEAR';
+        clearInterval(tickTimer);
+        sound.stageClear();
+
+        // ステージクリアボーナス
+        const clearBonus = 500 * stage;
+        score += clearBonus;
+        updateHud();
+
+        overlayTitle.textContent = `STAGE ${String(stage).padStart(2, '0')} CLEAR!`;
+        overlaySub.innerHTML = `ALL DOTS CLEARED!<br>BONUS +${clearBonus} PTS`;
+        lcdOverlay.classList.remove('hidden');
+
+        setTimeout(() => {
+            if (gameState === 'STAGE_CLEAR') {
+                stage++;
+                initStage();
+            }
+        }, 2200);
+    }
+
+    function triggerGameOver() {
+        gameState = 'GAME_OVER';
+        clearInterval(tickTimer);
+        sound.gameOver();
+        updateHud();
+
+        overlayTitle.textContent = 'GAME OVER';
+        overlaySub.innerHTML = `FINAL SCORE: ${score}<br>STAGE REACHED: ${stage}`;
+        lcdOverlay.classList.remove('hidden');
+    }
+
+    // ==========================================
+    // イベントリスナー登録（タッチ・クリック・キーボード）
+    // ==========================================
+    function bindKeyButton(btnId, segType) {
+        const btn = document.getElementById(btnId);
+
+        const handlePress = (e) => {
+            e.preventDefault();
+            btn.classList.add('pressed');
+            fireMissile(segType);
+        };
+
+        const handleRelease = () => {
+            btn.classList.remove('pressed');
+        };
+
+        btn.addEventListener('touchstart', handlePress, { passive: false });
+        btn.addEventListener('touchend', handleRelease);
+        btn.addEventListener('touchcancel', handleRelease);
+        btn.addEventListener('mousedown', handlePress);
+        btn.addEventListener('mouseup', handleRelease);
+        btn.addEventListener('mouseleave', handleRelease);
+    }
+
+    bindKeyButton('key-top', 'top');
+    bindKeyButton('key-mid', 'mid');
+    bindKeyButton('key-bot', 'bot');
+
+    // PCキーボード対応（テンキーや上下矢印でも遊べる）
+    window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const key = e.key;
+        if (['7', '8', '9', 'ArrowUp', 'w', 'W'].includes(key)) {
+            document.getElementById('key-top').classList.add('pressed');
+            fireMissile('top');
+        } else if (['4', '5', '6', 'ArrowLeft', 'ArrowRight', 's', 'S'].includes(key)) {
+            document.getElementById('key-mid').classList.add('pressed');
+            fireMissile('mid');
+        } else if (['1', '2', '3', 'ArrowDown', 'x', 'X'].includes(key)) {
+            document.getElementById('key-bot').classList.add('pressed');
+            fireMissile('bot');
+        } else if (key === 'Enter' || key === ' ') {
+            if (gameState === 'IDLE' || gameState === 'GAME_OVER') {
+                startNewGame();
+            }
+        }
+    });
+
+    window.addEventListener('keyup', () => {
+        document.querySelectorAll('.calc-key').forEach(el => el.classList.remove('pressed'));
+    });
+
+    // スタート/リセットボタン
+    btnStart.addEventListener('click', () => {
+        startNewGame();
+    });
+
+    // サウンドON/OFF切替
+    btnSound.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        if (sound.enabled) {
+            sound.init();
+            sound.hit();
+            btnSound.textContent = '🔊 SOUND: ON';
+            btnSound.classList.add('active-mode');
+        } else {
+            btnSound.textContent = '🔇 SOUND: OFF';
+            btnSound.classList.remove('active-mode');
+        }
+    });
+
+    // ルールモーダル開閉
+    btnHelp.addEventListener('click', () => {
+        helpModal.classList.remove('hidden');
+    });
+    btnCloseHelp.addEventListener('click', () => {
+        helpModal.classList.add('hidden');
+    });
+    helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) {
+            helpModal.classList.add('hidden');
+        }
+    });
+
+    // ハイスコアリセット
+    btnResetHi.addEventListener('click', () => {
+        hiScore = 0;
+        localStorage.setItem(STORAGE_KEY, '0');
+        updateHud();
+        sound.miss();
+    });
+
+    // 初期化実行
+    buildLcdDisplay();
+    updateHud();
+    renderLcd();
+})();
+</script>
+</body>
+</html>
